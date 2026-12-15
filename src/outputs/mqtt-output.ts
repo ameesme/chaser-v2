@@ -229,7 +229,6 @@ export class MqttOutput implements Output {
       console.info("[mqtt-debug] init", {
         environmentId: environment.id,
         outputId: target.id,
-        brokerUrl: target.brokerUrl,
         hasUsername: Boolean(target.username),
         hasPassword: Boolean(target.password),
         clientId: target.clientId ?? null,
@@ -275,7 +274,6 @@ export class MqttOutput implements Output {
         console.info("[mqtt-debug] disconnected", {
           environmentId: runtime.environmentId,
           outputId: runtime.outputId,
-          brokerUrl: target.brokerUrl,
         });
       }
     });
@@ -285,7 +283,6 @@ export class MqttOutput implements Output {
         console.info("[mqtt-debug] reconnecting", {
           environmentId: runtime.environmentId,
           outputId: runtime.outputId,
-          brokerUrl: target.brokerUrl,
         });
       }
     });
@@ -295,7 +292,6 @@ export class MqttOutput implements Output {
         console.info("[mqtt-debug] offline", {
           environmentId: runtime.environmentId,
           outputId: runtime.outputId,
-          brokerUrl: target.brokerUrl,
         });
       }
     });

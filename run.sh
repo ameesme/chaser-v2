@@ -6,7 +6,8 @@ export CHASER_ARTNET_REFRESH_MS=$(bashio::config 'artnet_refresh_ms')
 
 if bashio::config.true 'debug'; then
     export CHASER_DEBUG=1
-    bashio::log.info "Debug mode enabled"
+else
+    export CHASER_DEBUG=0
 fi
 
 # Initialize data directory with defaults if empty

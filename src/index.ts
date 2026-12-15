@@ -55,6 +55,21 @@ async function buildServer() {
   const debug = process.env.CHASER_DEBUG === "1";
 
   const app = Fastify({ logger: true });
+  if (debug) {
+    app.log.info(
+      {
+        tag: "startup-debug",
+        fixtures: config.fixtures.length,
+        programs: config.programs.length,
+        environments: config.environments.map((environment) => ({
+          id: environment.id,
+          renderFps: environment.renderFps ?? 30,
+          outputs: environment.outputs.map(({ id, type, enabled }) => ({ id, type, enabled })),
+        })),
+      },
+      "Chaser debug logging enabled",
+    );
+  }
   await app.register(cors, { origin: true });
   await app.register(websocket);
   await app.register(staticPlugin, {
@@ -190,7 +205,7 @@ async function buildServer() {
           break;
       }
       if (debug) {
-        app.log.info({ tag: "ws-debug", event }, "Handled WS client event");
+        app.log.info({ tag: "ws-debug", type: event.type }, "Handled WS client event");
       }
     });
 
