@@ -11,6 +11,7 @@ import { Renderer } from "./core/renderer.js";
 import { buildRenderPacket } from "./core/render-packet.js";
 import { ArtnetOutput } from "./outputs/artnet-output.js";
 import { MqttOutput } from "./outputs/mqtt-output.js";
+import { applyControl } from "./api/control.js";
 import { registerRoutes } from "./api/routes.js";
 import { WsHub } from "./ws/hub.js";
 import type { ClientEvent, ServerEvent } from "./ws/protocol.js";
@@ -161,49 +162,11 @@ async function buildServer() {
     renderer.render(packet);
   });
 
-  await registerRoutes(app, { config, programStore, sequencer, wsHub });
+  await registerRoutes(app, { config, programStore, sequencer, wsHub, applyProgram });
 
   app.get("/ws", { websocket: true }, (connection) => {
     wsHub.addClient(connection, (event: ClientEvent) => {
-      switch (event.type) {
-        case "play":
-          sequencer.play();
-          break;
-        case "pause":
-          sequencer.pause();
-          break;
-        case "next":
-          sequencer.nextStep();
-          break;
-        case "previous":
-          sequencer.previousStep();
-          break;
-        case "seek":
-          sequencer.setStep(event.payload.stepIndex);
-          break;
-        case "blackout":
-          sequencer.setBlackout(event.payload.enabled);
-          break;
-        case "tempo":
-          sequencer.setSpm(event.payload.spm);
-          break;
-        case "loop":
-          sequencer.setLoop(event.payload.enabled);
-          break;
-        case "program": {
-          applyProgram(event.payload.programId);
-          break;
-        }
-        case "layerASet":
-          sequencer.setLayerAValue(event.payload.fixtureId, event.payload.featureId, event.payload.value);
-          break;
-        case "layerAClearFeature":
-          sequencer.clearLayerAFeature(event.payload.fixtureId, event.payload.featureId);
-          break;
-        case "layerAClearFixture":
-          sequencer.clearLayerAFixture(event.payload.fixtureId);
-          break;
-      }
+      applyControl(event, sequencer, applyProgram);
       if (debug) {
         app.log.info({ tag: "ws-debug", type: event.type }, "Handled WS client event");
       }
