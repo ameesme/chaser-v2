@@ -3,6 +3,9 @@ import type { ProgramStore } from "../core/program-store.js";
 import type { Sequencer } from "../core/sequencer.js";
 import type { WsHub } from "../ws/hub.js";
 import type { ProgramDefinition, RuntimeConfig } from "../config/types.js";
+import { toPublicConfig } from "../config/public-config.js";
+import type { ClientEvent } from "../ws/protocol.js";
+import { applyControl, validateControl } from "./control.js";
 
 function asErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -10,6 +13,12 @@ function asErrorMessage(error: unknown): string {
 }
 
 function validateProgram(program: ProgramDefinition, config: RuntimeConfig): string | null {
+  if (!program?.id || !program.name || !Array.isArray(program.steps)) {
+    return "Program requires an id, a name and steps";
+  }
+  if (!program.steps.every((step) => Array.isArray(step?.frames))) {
+    return "Every step requires frames";
+  }
   const environment = config.environments.find((item) => item.id === program.environmentId);
   if (!environment) return `Unknown environment: ${program.environmentId}`;
   if (program.steps.length === 0) return "Program requires at least one step";
@@ -58,11 +67,27 @@ export async function registerRoutes(
     programStore: ProgramStore;
     sequencer: Sequencer;
     wsHub: WsHub;
+    applyProgram: (programId: string) => void;
   },
 ): Promise<void> {
   const debug = process.env.CHASER_DEBUG === "1";
 
   app.get("/health", async () => ({ ok: true }));
+
+  app.get("/api/config", async () => toPublicConfig(deps.config));
+
+  app.get("/api/state", async () => deps.sequencer.getFrame());
+
+  app.post<{ Body: ClientEvent }>("/api/control", async (request, reply) => {
+    const activeProgram = deps.programStore.get(deps.sequencer.getProgramId() ?? "");
+    const validationError = validateControl(request.body, { ...deps, activeProgram });
+    if (validationError) {
+      reply.code(400);
+      return { error: validationError };
+    }
+    applyControl(request.body, deps.sequencer, deps.applyProgram);
+    return deps.sequencer.getFrame();
+  });
 
   app.get("/api/programs", async () => deps.programStore.list());
 

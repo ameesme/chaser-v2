@@ -24,12 +24,12 @@ export class WsHub {
       try {
         const parsed = JSON.parse(String(raw)) as ClientEvent;
         if (this.debug) {
-          console.info("[ws-debug] client event", parsed);
+          console.info("[ws-debug] client event", { type: parsed?.type });
         }
         onEvent(parsed);
       } catch {
         if (this.debug) {
-          console.info("[ws-debug] malformed client event", { raw: String(raw) });
+          console.info("[ws-debug] invalid or unhandled client event");
         }
         // Ignore malformed client event.
       }

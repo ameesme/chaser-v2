@@ -11,6 +11,8 @@ import { Renderer } from "./core/renderer.js";
 import { buildRenderPacket } from "./core/render-packet.js";
 import { ArtnetOutput } from "./outputs/artnet-output.js";
 import { MqttOutput } from "./outputs/mqtt-output.js";
+import { toPublicConfig } from "./config/public-config.js";
+import { applyControl } from "./api/control.js";
 import { registerRoutes } from "./api/routes.js";
 import { WsHub } from "./ws/hub.js";
 import type { ClientEvent, ServerEvent } from "./ws/protocol.js";
@@ -55,6 +57,21 @@ async function buildServer() {
   const debug = process.env.CHASER_DEBUG === "1";
 
   const app = Fastify({ logger: true });
+  if (debug) {
+    app.log.info(
+      {
+        tag: "startup-debug",
+        fixtures: config.fixtures.length,
+        programs: config.programs.length,
+        environments: config.environments.map((environment) => ({
+          id: environment.id,
+          renderFps: environment.renderFps ?? 30,
+          outputs: environment.outputs.map(({ id, type, enabled }) => ({ id, type, enabled })),
+        })),
+      },
+      "Chaser debug logging enabled",
+    );
+  }
   await app.register(cors, { origin: true });
   await app.register(websocket);
   await app.register(staticPlugin, {
@@ -146,58 +163,20 @@ async function buildServer() {
     renderer.render(packet);
   });
 
-  await registerRoutes(app, { config, programStore, sequencer, wsHub });
+  await registerRoutes(app, { config, programStore, sequencer, wsHub, applyProgram });
 
   app.get("/ws", { websocket: true }, (connection) => {
     wsHub.addClient(connection, (event: ClientEvent) => {
-      switch (event.type) {
-        case "play":
-          sequencer.play();
-          break;
-        case "pause":
-          sequencer.pause();
-          break;
-        case "next":
-          sequencer.nextStep();
-          break;
-        case "previous":
-          sequencer.previousStep();
-          break;
-        case "seek":
-          sequencer.setStep(event.payload.stepIndex);
-          break;
-        case "blackout":
-          sequencer.setBlackout(event.payload.enabled);
-          break;
-        case "tempo":
-          sequencer.setSpm(event.payload.spm);
-          break;
-        case "loop":
-          sequencer.setLoop(event.payload.enabled);
-          break;
-        case "program": {
-          applyProgram(event.payload.programId);
-          break;
-        }
-        case "layerASet":
-          sequencer.setLayerAValue(event.payload.fixtureId, event.payload.featureId, event.payload.value);
-          break;
-        case "layerAClearFeature":
-          sequencer.clearLayerAFeature(event.payload.fixtureId, event.payload.featureId);
-          break;
-        case "layerAClearFixture":
-          sequencer.clearLayerAFixture(event.payload.fixtureId);
-          break;
-      }
+      applyControl(event, sequencer, applyProgram);
       if (debug) {
-        app.log.info({ tag: "ws-debug", event }, "Handled WS client event");
+        app.log.info({ tag: "ws-debug", type: event.type }, "Handled WS client event");
       }
     });
 
     wsHub.broadcast({ type: "programs", payload: programStore.list() });
     wsHub.broadcast({
       type: "config",
-      payload: { fixtures: config.fixtures, environments: config.environments },
+      payload: toPublicConfig(config),
     });
 
     const socket = connectionSocket(connection as ConnectionLike);
