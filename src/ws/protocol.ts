@@ -1,14 +1,10 @@
-import type { EnvironmentDefinition, FixtureDefinition, ProgramDefinition } from "../config/types.js";
+import type { PublicConfig } from "../config/public-config.js";
+import type { ProgramDefinition } from "../config/types.js";
 import type { SequencerFrame } from "../core/sequencer.js";
-
-export type ConfigPayload = {
-  fixtures: FixtureDefinition[];
-  environments: EnvironmentDefinition[];
-};
 
 export type ServerEvent =
   | { type: "programs"; payload: ProgramDefinition[] }
-  | { type: "config"; payload: ConfigPayload }
+  | { type: "config"; payload: PublicConfig }
   | { type: "frame"; payload: SequencerFrame };
 
 export type ClientEvent =

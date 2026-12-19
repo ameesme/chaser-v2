@@ -3,6 +3,7 @@ import type { ProgramStore } from "../core/program-store.js";
 import type { Sequencer } from "../core/sequencer.js";
 import type { WsHub } from "../ws/hub.js";
 import type { ProgramDefinition, RuntimeConfig } from "../config/types.js";
+import { toPublicConfig } from "../config/public-config.js";
 import type { ClientEvent } from "../ws/protocol.js";
 import { applyControl, validateControl } from "./control.js";
 
@@ -73,10 +74,7 @@ export async function registerRoutes(
 
   app.get("/health", async () => ({ ok: true }));
 
-  app.get("/api/config", async () => ({
-    fixtures: deps.config.fixtures,
-    environments: deps.config.environments.map(({ outputs: _outputs, ...environment }) => environment),
-  }));
+  app.get("/api/config", async () => toPublicConfig(deps.config));
 
   app.get("/api/state", async () => deps.sequencer.getFrame());
 

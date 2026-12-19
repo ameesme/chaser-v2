@@ -99,7 +99,7 @@ Client -> server:
 
 Server -> client:
 - `programs` with full program list
-- `config` with fixtures + environments
+- `config` with fixtures + environments, without output settings
 - `frame` with rendered values + playhead state
 
 ## Project Layout

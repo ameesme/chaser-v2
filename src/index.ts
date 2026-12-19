@@ -11,6 +11,7 @@ import { Renderer } from "./core/renderer.js";
 import { buildRenderPacket } from "./core/render-packet.js";
 import { ArtnetOutput } from "./outputs/artnet-output.js";
 import { MqttOutput } from "./outputs/mqtt-output.js";
+import { toPublicConfig } from "./config/public-config.js";
 import { applyControl } from "./api/control.js";
 import { registerRoutes } from "./api/routes.js";
 import { WsHub } from "./ws/hub.js";
@@ -175,7 +176,7 @@ async function buildServer() {
     wsHub.broadcast({ type: "programs", payload: programStore.list() });
     wsHub.broadcast({
       type: "config",
-      payload: { fixtures: config.fixtures, environments: config.environments },
+      payload: toPublicConfig(config),
     });
 
     const socket = connectionSocket(connection as ConnectionLike);
